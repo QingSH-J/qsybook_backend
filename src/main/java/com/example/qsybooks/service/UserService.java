@@ -1,14 +1,19 @@
 package com.example.qsybooks.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.example.qsybooks.annotation.ReadOnly;
 import com.example.qsybooks.entity.User;
 import com.example.qsybooks.repo.UserRepo;
+
+import jakarta.transaction.Transactional;
+
 @Service
 public class UserService implements UserDetailsService {
     
@@ -35,12 +40,13 @@ public class UserService implements UserDetailsService {
         newUser.setGender(user.getGender());
         newUser.setLocation(user.getLocation());
         newUser.setActive(true); //default active status
-        newUser.setRegistrationDate(java.time.LocalDate.now().toString());
-        newUser.setLastLogin(java.time.LocalDate.now().toString()); 
+        newUser.setRegistrationDate(java.time.LocalDateTime.now());
+        newUser.setLastLogin(java.time.LocalDateTime.now()); 
 
         return userRepo.save(newUser);
     }
 
+    @Transactional
     public String login(String email, String password){
 
         User existingUser = userRepo.findByEmail(email);
@@ -56,7 +62,7 @@ public class UserService implements UserDetailsService {
         }
 
         //update last login time
-        existingUser.setLastLogin(java.time.LocalDate.now().toString());
+        existingUser.setLastLogin(java.time.LocalDateTime.now());
         userRepo.save(existingUser);
 
         //generate a token for the user
@@ -67,6 +73,7 @@ public class UserService implements UserDetailsService {
         return new JwtService().generateToken(userDetails);
     }
 
+    @ReadOnly
     @Override
     public UserDetails loadUserByUsername(String username){
         User user = userRepo.findByUsername(username);
@@ -84,5 +91,16 @@ public class UserService implements UserDetailsService {
                 .build();
     }
 
+    @ReadOnly
+    @Cacheable(value="users", key="#id")
+    public User findById(long id){
+        return userRepo.findById(id).orElse(null);
+    }
+
+    @ReadOnly
+    @Cacheable(value="userByEmail", key="#email")
+    public User findByEmail(String email){
+        return userRepo.findByEmail(email);
+    }
     
 }

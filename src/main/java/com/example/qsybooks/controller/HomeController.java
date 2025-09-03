@@ -58,10 +58,13 @@ public class HomeController {
 public ResponseEntity<?> login(@RequestBody UserLoginDto loginDto) {
     try {
         String token = userService.login(loginDto.getEmail(), loginDto.getPassword());
-        
+        String username = userService.findByEmail(loginDto.getEmail()).getUsername();
+        String email = userService.findByEmail(loginDto.getEmail()).getEmail();
         // Create response with token
         Map<String, String> response = new HashMap<>();
         response.put("token", token);
+        response.put("username", username);
+        response.put("email", email);
         response.put("tokenType", "Bearer");
         response.put("message", "Login successful");
         
